@@ -57,9 +57,23 @@ button{font-weight:bold;padding:8px 30px 5px;line-height:1.65}
 #intro:before{content:"";display:block;margin:0 auto 16px;width:48px;height:1px;background:linear-gradient(90deg,transparent,#ffd998,transparent)}
 @media(min-aspect-ratio:4/5){#art img{object-fit:contain;object-position:center}}
 @media(max-height:520px){#orn{height:45px;margin:0}main{top:46%}#intro:before{display:none}h1{font-size:38px;margin:0}p{margin-bottom:8px}}
+#intro:before{display:none}#intro p{max-width:17em;margin-inline:auto;font-size:clamp(19px,5.3vw,26px)}
+.keepsake{width:min(43vw,22vh,184px);aspect-ratio:200/82;position:relative;margin:0 auto 8px;filter:drop-shadow(0 0 8px #ffb35388)}
+.keepsake i{position:absolute;top:50%;transform:translate(-50%,-50%);left:32%;font:italic min(5.7vw,3vh,22px) Georgia;color:#ffe4b5}
+.keepsake i:last-child{left:68%}
+h1{margin:6px 0 4px}
+#start{position:relative;overflow:hidden}
+#start:after{content:'';position:absolute;inset:-30% auto -30% -50%;width:36%;background:linear-gradient(90deg,transparent,#fff8,transparent);transform:skew(-25deg);animation:silk 5s infinite}
+@keyframes silk{0%,37%{left:-55%}77%,100%{left:135%}}
+.signature>*{display:block;font-style:normal;line-height:1.35}
+.signature strong{font-size:min(12vw,6.2vh,58px);color:#ffe1a7}
+.signature em{font-size:min(6vw,3.4vh,31px);margin:4px 0}
+.signature span{font-size:min(5.6vw,3.2vh,28px);color:#ffcb8c}
+.signature span:before,.signature span:after{content:' — ';font:14px Georgia}
+@media(max-height:500px){.keepsake{display:none}}
 </style>
 <div id="art" aria-hidden="true"></div><div id="shade"></div><canvas></canvas>
-<main><div id="intro"><small dir="ltr">2024　♡　2027</small><h1>إلك يا ديالا</h1><p>من قلبي إلك، بأوّل ليلة من السنة</p><button id="start">افتحي رسالتك　♡</button></div><div id="orn" hidden></div><div id="screen" hidden></div><button id="again" hidden>نرجع من الأوّل ♡</button></main>
+<main><div id="intro"><div class="keepsake"><svg viewBox="0 0 200 82" fill="none" stroke="#ffdda1" stroke-width="1.3"><path class="trace" pathLength="1" d="M100 41C72 2 34 9 34 41S72 80 100 41 166 9 166 41 128 80 100 41Z"/><path class="trace" pathLength="1" d="M96 43C65 3 29 18 29 41S65 79 96 43 171 8 171 41 130 81 96 43Z" opacity=".5"/><path fill="#ffb191" stroke="none" d="M100 50C76 33 98 30 100 38 103 30 124 33 100 50Z"/></svg><i>H</i><i>D</i></div><small dir="ltr">2024　♡　2027</small><h1>إلك يا ديالا</h1><p>لو فيني ابعتلك دقّة من قلبي، كانت وصلتك هالليلة</p><button id="start">افتحي رسالتك　♡</button></div><div id="orn" hidden></div><div id="screen" hidden></div><button id="again" hidden>نرجع من الأوّل ♡</button></main>
 <button id="sound" hidden aria-label="كتم الموسيقى">♫</button>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),box=$('#screen'),main=$('main'),sound=$('#sound'),again=$('#again')
@@ -68,15 +82,60 @@ const rand=Math.random,pi=Math.PI,cl=x=>Math.max(0,Math.min(1,x)),stars=Array.fr
 function size(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);fit()}
 function fit(){box.style.fontSize='';let f=parseFloat(getComputedStyle(box).fontSize);while(main.offsetHeight>H*.65&&f>14)box.style.fontSize=--f+'px'}
 size();onresize=size
-function music(){
- audio=new AudioContext();master=audio.createGain();master.gain.value=.28;master.connect(audio.destination)
- const echo=audio.createDelay(),level=audio.createGain();echo.delayTime.value=.41;level.gain.value=.22;master.connect(echo);echo.connect(level);level.connect(audio.destination)
- let due=audio.currentTime
- function note(n,t,v,d){for(let k of [1,2,3]){let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=440*2**((n-69)/12)*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v/k**2,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+d/k**.5);o.connect(g);g.connect(master);o.start(t);o.stop(t+d)}}
- setInterval(()=>{while(due<audio.currentTime+.18){let j=beat%8,i=Math.floor(beat/8)%8,ch=[[48,55,64,67],[43,50,59,62],[45,52,60,64],[41,48,57,60],[40,47,55,62],[45,52,60,64],[38,45,53,60],[43,50,59,65]][i];note(ch[[0,1,2,3,1,2,3,2][j]],due,j?.13:.22,3.6);if(j%2===0){let m=[[76,79,81,79],[74,71,0,74],[72,76,79,76],[77,76,72,0],[71,74,79,83],[81,79,76,72],[74,77,76,74],[71,0,74,71]][i][j/2];if(m)note(m+(Math.floor(beat/64)%3===1?-12:0),due,.18,3)}due+=.39;beat++}},80)
+const track=new Audio('love.mp3')
+track.loop=true;track.preload='auto'
+function playScore(){
+ if(!audio)audio=track
+ sound.hidden=false
+ track.play().catch(()=>{if(!document.hidden){muted=true;setSound()}})
 }
-sound.onclick=()=>{muted=!muted;master.gain.setTargetAtTime(muted?0:.28,audio.currentTime,.05);sound.textContent=muted?'×':'♫';sound.setAttribute('aria-label',muted?'تشغيل الموسيقى':'كتم الموسيقى')}
-document.onvisibilitychange=()=>{last=0;if(audio)document.hidden?audio.suspend():audio.resume()}
+function setSound(){
+ track.muted=muted
+ sound.textContent=muted?'×':'♫'
+ sound.setAttribute('aria-label',muted?'تشغيل الموسيقى':'كتم الموسيقى')
+}
+sound.onclick=()=>{muted=!muted;setSound();if(!muted&&track.paused)playScore()}
+document.onvisibilitychange=()=>{last=0;if(audio)document.hidden?track.pause():playScore()}
+let heartStart=-100,heartStop=0,centerY=.41,heartRadius=0,petals=[],rockets=[],ringAt=-10,ringY=0
+const glow=document.createElement('canvas')
+glow.width=glow.height=60
+const gc=glow.getContext('2d'),gg=gc.createRadialGradient(30,30,0,30,30,30)
+;['#fffde4','#ffe1a7cd','#ffad5250','#ff754400'].forEach((v,i)=>gg.addColorStop([0,.08,.3,1][i],v))
+gc.fillStyle=gg;gc.fillRect(0,0,60,60)
+function light(x,y,r,a=1){c.globalAlpha=cl(a);c.drawImage(glow,x-r,y-r,r*2,r*2)}
+function heartFor(seconds,y=.41,r=.41){heartStart=time;heartStop=time+seconds;centerY=y;heartRadius=r}
+function shower(count){
+ for(let i=0;i<count;i++)petals.push([time+rand()*.9,rand()*W,rand()*5,rand()*7+5,rand()*.45+.8])
+}
+const petalShape=new Path2D('M0 10 C-17 1 -7 -14 0 -8 C14 -12 8 7 0 10')
+function details(ms){
+ c.save();c.globalCompositeOperation='lighter'
+ let u=ms/1000
+ for(let j=0;j<24;j++){
+ let f=(u*.046+j*.618)%1,x=(.065+.053*Math.sin(j+u*.41))*W
+ light(j%2?x:W-x,(1-f)*H,6+14*(j%4)/3,.44*Math.sin(f*pi))}
+ if(time<heartStop){
+ let t=time-heartStart,R=Math.min(W*heartRadius,H*.236,234)*(1+.025*Math.sin(4*t)),fade=cl(heartStop-time)
+ for(let i=0;i<280;i++){
+ let a=i*pi/140,b=cl((t-.62*Math.abs(Math.sin(a/2)))/1.26),p=1-(1-b)**3
+ let x=16*Math.sin(a)**3,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))
+ x=W/2+R*(x/16*p+1.48*Math.cos(i*2.4+t)*(1-p));y=H*centerY+R*((y-2)/16*p+1.4*Math.sin(i*2.4+t)*(1-p))
+ let s=.5+.5*Math.sin(i*37+t*3)
+ light(x,y,(i%17?4:12)+s*4,fade*cl(t*2)*(.35+.55*s))
+ }}
+ let rt=time-ringAt
+ if(rt>=0&&rt<2.5){for(let j=0;j<50;j++){let a=j*.126+rt,r=(1-Math.exp(-rt*2))*Math.min(W*.36,125);light(W/2+Math.cos(a)*r,ringY+Math.sin(a)*r*.52,5+j%8,cl(1-rt/2.5))}}
+ for(let p of rockets){let t=(time-p[0])/.75
+ if(t>=1){burst(p[1],p[2],108);continue}
+ for(let i=0;i<18;i++){let z=Math.max(0,t-i*.009);light(p[1]+(1-z)*p[3],p[2]+(H-p[2])*(1-z)**2,10-i*.38,1-i/18)}}
+ rockets=rockets.filter(p=>time-p[0]<.75)
+ c.restore()
+ petals=petals.filter(p=>time-p[0]<6)
+ for(let [b,x,a,r,s] of petals){let t=time-b;if(t<0)continue
+ let y=(H+55)*t*s/4.7-25
+ c.save();c.translate(x+50*Math.sin(t*1.4+a),y);c.rotate(a+t*1.5);c.scale(r/10,r/10*Math.cos(a+2*t));c.globalAlpha=.79*cl((H-y)/75)
+ let fill=c.createLinearGradient(-8,-7,6,9);fill.addColorStop(0,'#ffc5b4');fill.addColorStop(.52,'#f75272');fill.addColorStop(1,'#940126');c.fillStyle=fill;c.fill(petalShape);c.restore()}
+}
 function burst(x,y,n=90){for(let i=0;i<n;i++){let a=i*2.4,v=(n<20?55:125)*(.3+rand());parts.push([x,y,v*Math.cos(a),v*Math.sin(a)-65,time,i%8===0||n<20,['#ffbd77','#ff7184','#fff2c8'][i%3]])}}
 onpointerdown=e=>playing&&burst(e.clientX,e.clientY,10)
 function rose(t){
@@ -92,11 +151,11 @@ function frame(ms){
  c.clearRect(0,0,W,H);c.fillStyle='#ffe5aa'
  for(let [x,y,z] of stars){c.globalAlpha=.48+.4*Math.sin(ms/850+x*36);c.beginPath();c.arc(x*W,y*H,z,0,7);c.fill()}
  c.globalAlpha=1
- if(playing){if(time<7)rose(time)
+ details(ms);if(playing){if(time<7)rose(time)
  if(time>rain){rain=time+.47;for(let i of [-1,1])parts.push([i<0?0:W,H*(.4+rand()*.65),-i*(12+rand()*25),-100,time,true,'#ff8194'])}
- if(time<fire&&time>next){next=time+.52;burst(W*(.1+.8*rand()),H*(.1+.35*rand()))}}
+ if(time<fire&&time>next){next=time+.82;rockets.push([time,W*(.12+.76*rand()),H*(.12+.27*rand()),(rand()-.5)*W*.34])}}
  parts=parts.filter(p=>time-p[4]<2.2).slice(-600)
- for(let [x,y,v,w,b,h,col] of parts){let t=time-b;c.globalAlpha=cl(1-t/2.2);c.fillStyle=col;x+=v*t;y+=w*t+(h?0:62*t*t);if(h){c.font=(14+6*Math.sin(b*7))+'px serif';if(v<40&&v>-40&&w===-100&&b%1<.42){c.save();c.translate(x,y);c.rotate(t*2+b);c.scale(.6+.4*Math.cos(t*3),1);let g=c.createLinearGradient(-7,-8,7,8);g.addColorStop(0,'#ffacc4');g.addColorStop(1,'#ba073c');c.fillStyle=g;c.fill(new Path2D('M0 10 C-15 2 -7 -12 0 -7 C12 -12 9 6 0 10'));c.restore()}else c.fillText('♥',x,y)}else c.fillRect(x,y,2.7,2.7)}
+ for(let [x,y,v,w,b,h,col] of parts){let t=time-b;c.globalAlpha=cl(1-t/2.2);c.fillStyle=col;x+=v*t;y+=w*t+(h?0:62*t*t);if(h){c.font=(14+6*Math.sin(b*7))+'px serif';if(v<40&&v>-40&&w===-100&&b%1<.42){c.save();c.translate(x,y);c.rotate(t*2+b);c.scale(.6+.4*Math.cos(t*3),1);let g=c.createLinearGradient(-7,-8,7,8);g.addColorStop(0,'#ffacc4');g.addColorStop(1,'#ba073c');c.fillStyle=g;c.fill(new Path2D('M0 10 C-15 2 -7 -12 0 -7 C12 -12 9 6 0 10'));c.restore()}else c.fillText('♥',x,y)}else {c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x-v*.05,y-(w+124*t)*.05);c.stroke();if(v>15&&v<70)light(x,y,7,cl(1-t/2.2))}}
  c.globalAlpha=1;requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
@@ -195,28 +254,40 @@ function phrase(s,type,slow){
  el.className='word'+(/ديالا|عمري|حياتي|أميرتي|قلبي|روحي|ببيتنا|بنوتة|مرتي|خطيبتي|بحبك|سوا|أحلامنا|بنحب/.test(word)?' gold':'')
  box.append(el);if(!slow){el.classList.add('on');el.style.animationDelay=Math.min(.65,j*.06)+'s'}
  return el})
- fit();return words
+ fit()
+ if(type==='rings'){ringAt=time+1;let r=orn.getBoundingClientRect();ringY=r.top+r.height*.54;shower(16)}
+ return words
 }
 
 async function run(){
  scene('night');document.body.className='';orn.hidden=true;$('#intro').hidden=again.hidden=box.hidden=true;playing=true;time=rain=fire=next=0;parts=[]
- if(!audio)try{music();sound.hidden=false}catch{}audio?.resume()
+ heartStop=0;petals=[];rockets=[];ringAt=-10;box.className='';track.currentTime=0;playScore()
+ heartFor(6.98,.44,.44);shower(28)
  await wait(7);orn.hidden=false;let k=0
  for(let s of ['كل عام وإنتِ حبيبة قلبي وبنوتة روحي ♥','وهي دخلنا السنة التالتة سوا… كنتي حبيبتي وهلّأ صرتي روحي كمان، صرتي كل شي بعمري، بنوتة قلبي وبنوتة روحي.','السنة اللي مرقت ما كانت سنة عادية، مرق فيها كل شي… عشقتك وأدمنتك أكتر من السنة اللي قبلها، يا بنوتة قلبي وبنوتة روحي.']){scene(["walk","lake","night"][k]);phrase(s,["heart","pair","rings"][k++]);await wait(6)}
- box.hidden=orn.hidden=true;fire=time+17;await wait(1.4);orn.hidden=false
+ box.hidden=orn.hidden=true;shower(32);fire=time+17;await wait(1.4);orn.hidden=false
  let i=0;for(let s of ['أميرتي القمر','طبّوشتي ومرتي الأميرة','حبيبة قلبي','ملكة حياتي','أميرتي وعيوني إنتي']){scene(["night","wedding","wedding","lake","lake"][i]);phrase(s,["heart","rings","pair","heart","pair"][i++]);await wait(3)}
  document.body.className='read'
  for(let [j,s] of letter.entries()){
  let type=/مرتي|خطيبتي|نصيب|نختار بعض|نشيب|حلم بيتنا/.test(s)?'rings':/ببيتنا|بيتنا|بنوتة صغيرة|الباب|مشاويرنا/.test(s)?'home':/سوا|لبعض|مع بعض|نحنا|نحققها/.test(s)?'pair':'heart'
- scene(chapters[j]);let words=phrase(s,type,true)
+ scene(chapters[j]);if([0,15,34].includes(j))shower(20)
+ let words=phrase(s,type,true)
  for(let el of words){el.classList.add('on');await wait(/[،.؟…]$/.test(el.textContent)?.53:.32)}
  await wait(2.3);box.animate([{opacity:1},{opacity:0,transform:'translateY(-10px)'}],{duration:330});await wait(.34)
  }
+ scene('home')
+ phrase('بتعرفي يا ديالا شو أكتر لحظة ناطرها؟','home');await wait(5)
+ phrase('لما أرجع عالبيت، وبدل ما أكتبلك «وصلت»، افتح الباب وقلك «وصلت يا روحي»… وتكوني إنتي قدّامي.','pair');await wait(9)
+ scene('night');shower(18)
+ phrase('ولمّا تصير الساعة ١٢، رح تكون أول أمنية بقلبي نفس آخر أمنية بهالسنة… إنّي كمّل عمري معك.','heart');await wait(9)
  document.body.className='';orn.hidden=true;box.className=''
  scene("walk");for(let y=2024;y<=2026;y++){show('<b>'+y+'</b>'+(y===2026?'هاي تالت سنة ونحنا سوا':' '));await wait(y===2026?2.6:1.2);$('b').className='cross';await wait(1)}
  let r=$('b').getBoundingClientRect();burst(W/2,r.top+r.height/2,255);box.hidden=true;await wait(1.1)
  scene('lake');show('ما مرقت بس سنين…\nكل دقيقة عشتها معك كانت من أحلى تفاصيل حياتي.');await wait(6)
- scene('wedding');fire=time+14;show('<b>2027</b>وعقبال العمر كلّه يا أميرتي ♥');await wait(4);again.hidden=false;fit()
+ scene('wedding');fire=time+17;shower(35);show('<b>2027</b>وعقبال العمر كلّه يا أميرتي ♥');await wait(6)
+ box.hidden=true;heartFor(13,.41,.436);await wait(1.55)
+ box.className='signature';show('<strong>ديالا</strong><em>بحبّك بكل سنيني</em><span>حمزة</span>');await wait(11.5)
+ show('<strong>ديالا</strong><em>كل عام وإنتِ روحي</em><span>حمزة</span>');again.hidden=false;fit()
 }
 $('#start').onclick=again.onclick=run
 </script></html>
